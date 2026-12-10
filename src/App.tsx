@@ -20,7 +20,7 @@ type Notice = { kind: "error" | "success" | "info"; text: string } | null;
 type ImageState = { file: File; url: string; width: number; height: number };
 type Container = ReturnType<typeof extractContainer>;
 
-const PLATFORM_WARNING = "Some platforms compress images automatically. For best results, share the encoded PNG as an original file/document instead of sending it as a normal photo.";
+const PLATFORM_WARNING = "Share the downloaded PNG as an original file; photo compression or resizing can destroy the hidden message.";
 const MAX_IMAGE_PIXELS = 16_000_000;
 
 async function readImage(file: File): Promise<ImageState> {
@@ -264,7 +264,7 @@ function ImageHome() {
         <p className="eyebrow">PRIVATE BY DESIGN <span>·</span> BROWSER-BASED</p>
         <h1>Your Message.<br /><em>Hidden in Plain Sight.</em></h1>
         <p className="hero-lede">Hide private messages inside ordinary images. Share them anywhere. Decode them whenever you need.</p>
-        <div className="hero-actions"><a href="#encode" className="button button-light" onClick={() => switchMode("encode")}>Encode Secret <span>↗</span></a><a href="#decode" className="button button-outline" onClick={() => switchMode("decode")}>Decode Secret <span>⌕</span></a></div>
+        <div className="hero-actions"><a href="#encode" className="button button-light" onClick={() => switchMode("encode")}>Encode Secret</a><a href="#decode" className="button button-outline" onClick={() => switchMode("decode")}>Decode Secret</a></div>
         <div className="hero-proof"><span>NO ACCOUNT</span><span>NO MESSAGE SERVER</span><span>YOUR FILES STAY HERE</span></div>
       </section>
 
@@ -311,7 +311,7 @@ function ImageHome() {
         </div>}
 
         {mode === "encode" && encodedUrl && <div className="output-card"><div><p className="eyebrow">READY TO SHARE</p><h3>Your encoded PNG is ready</h3><p>Keep this file unchanged. Send it as an original file/document.</p></div><div className="output-actions"><a className="button button-light" href={encodedUrl} download="pixel-secret-encoded.png">Download PNG ↓</a><button className="button button-outline" onClick={() => void copyText(sharingNote, "Sharing note copied. No secret or password is included.", setEncodeNotice).then(() => setShareCopied(true))}>{shareCopied ? "Note copied ✓" : "Copy sharing note"}</button></div>{encodedHash && <p className="hash-line"><b>PNG SHA-256</b><code>{encodedHash}</code></p>}</div>}
-        <div className="compat-warning"><span>!</span><p>{PLATFORM_WARNING} Resizing, screenshots, filters, or lossy conversion can destroy hidden data. Share the downloaded PNG as a file.</p></div>
+        <div className="compat-warning"><span>!</span><p>{PLATFORM_WARNING}</p></div>
       </section>
 
       <section className="info-section section-wrap" id="how-it-works"><p className="eyebrow">THE PROCESS</p><h2>Three steps. No middleman.</h2><div className="info-grid"><article><span>01</span><h3>Choose & write</h3><p>Select a PNG, JPG, or WebP cover image, then write the message. The browser keeps the source image dimensions.</p></article><article><span>02</span><h3>Protect & encode</h3><p>Optionally encrypt with AES-256-GCM, then place the versioned payload into RGB least-significant bits and export a PNG.</p></article><article><span>03</span><h3>Share & decode</h3><p>Send the original PNG file. On any compatible device, upload it to this site and decode it with the password if required.</p></article></div></section>

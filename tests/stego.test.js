@@ -57,13 +57,17 @@ test("UTF-8 text preserves spaces, digits, symbols, and emoji in a PNG transfer"
 });
 
 test("encrypted message round trips and wrong password is rejected", async () => {
-  const packed = await encodeContainer("private note", { password: "correct horse", cryptoImpl: webcrypto });
+  const packed = await encodeContainer("private note", { password: "correct horse battery", cryptoImpl: webcrypto });
   const extracted = roundTrip(packed);
   assert.equal(extracted.encrypted, true);
-  assert.equal(await decodeContainer(extracted, "correct horse", webcrypto), "private note");
+  assert.equal(await decodeContainer(extracted, "correct horse battery", webcrypto), "private note");
   await assert.rejects(decodeContainer(extracted, "wrong", webcrypto), /password is incorrect|damaged/);
   await assert.rejects(decodeContainer(extracted, "a".repeat(1025), webcrypto), /1,024 UTF-8 bytes/);
   await assert.rejects(encodeContainer("private", { password: "a".repeat(1025), cryptoImpl: webcrypto }), /1,024 UTF-8 bytes/);
+});
+
+test("new steganography encryption rejects passwords vulnerable to trivial guessing", async () => {
+  await assert.rejects(encodeContainer("private", { password: "password", cryptoImpl: webcrypto }), /at least 12 UTF-8 bytes/);
 });
 
 test("Web Crypto capability failures explain secure-context and unsupported-browser requirements", async () => {

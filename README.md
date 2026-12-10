@@ -6,7 +6,7 @@ Run the app with `npm install` and `npm run dev`. Use HTTPS or localhost for Web
 
 Text encryption uses AES-256-GCM with PBKDF2-SHA-256 (310,000 iterations), a random 16-byte salt, and a fresh 12-byte IV for each encryption. Its JSON envelope is versioned and includes the algorithm, KDF, salt, IV, iteration count, and ciphertext. Plaintext and passwords are not written to browser storage.
 
-QR generation supports text, website, email, phone, Wi-Fi, vCard, WhatsApp, and Secret QR payloads. Secret QR packages use the same authenticated encryption envelope; recipients need the password separately. Camera scanning requires a secure context and permission. URLs found in a QR remain closed until the user chooses to open them.
+QR generation supports text, website, email, phone, Wi-Fi, vCard, WhatsApp, and Secret QR payloads. Any standard QR payload can optionally be password-protected before encoding; Secret QR payloads are always protected. Protected QR codes use the same authenticated encryption envelope as text encryption, and recipients need the password separately. Camera scanning requires a secure context and permission. URLs found in a QR remain closed until the user chooses to open them.
 
 Both sender and receiver accept drag-and-drop as well as file browsing. The receiver picker accepts browser-supported image formats; the unmodified StegoShield PNG is the reliable format. Other formats are decoded as a best effort, but lossy conversion can remove LSB data.
 

@@ -9,6 +9,7 @@ const V1_ENCRYPTED_HEADER_SIZE = 42;
 const FLAG_ENCRYPTED = 1;
 const PBKDF2_ITERATIONS = 310000;
 const MAX_PASSWORD_BYTES = 1024;
+const MIN_PASSWORD_BYTES = 12;
 
 /** Return Web Crypto only in a secure context (localhost is browser-trusted). */
 export function getWebCrypto(cryptoImpl = globalThis.crypto, isSecureContext = globalThis.isSecureContext) {
@@ -56,6 +57,7 @@ export async function encodeContainer(message, { password = "", cryptoImpl = glo
   if (encrypted) {
     cryptoImpl = getWebCrypto(cryptoImpl);
     const passwordBytes = new TextEncoder().encode(password);
+    if (passwordBytes.length < MIN_PASSWORD_BYTES) throw new Error("Use a password at least 12 UTF-8 bytes long. A longer unique passphrase is safer against offline guessing.");
     if (passwordBytes.length > MAX_PASSWORD_BYTES) throw new Error("Passwords must be no more than 1,024 UTF-8 bytes.");
     salt = cryptoImpl.getRandomValues(new Uint8Array(16));
     nonce = cryptoImpl.getRandomValues(new Uint8Array(12));

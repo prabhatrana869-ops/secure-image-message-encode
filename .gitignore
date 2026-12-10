@@ -1,8 +1,11 @@
 node_modules/
 dist/
+.vercel/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 .git-sha1-backup/
 .git-sha256-backup/
 test-sha256/

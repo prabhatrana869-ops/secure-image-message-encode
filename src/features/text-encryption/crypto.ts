@@ -1,6 +1,7 @@
 export const MAX_PLAINTEXT_BYTES = 1_000_000;
 export const MAX_ENCRYPTED_JSON_BYTES = 2_000_000;
 export const MAX_PASSWORD_BYTES = 1_024;
+export const MIN_PASSWORD_BYTES = 12;
 export const PBKDF2_ITERATIONS = 310_000;
 export const ENCRYPTED_TEXT_FORMAT = "pixel-secret-encrypted-text";
 
@@ -79,6 +80,7 @@ async function deriveKey(password: string, salt: Uint8Array, cryptoImpl: Crypto,
 export async function encryptText(plaintext: string, password: string, cryptoImpl?: Crypto): Promise<EncryptedText> {
   const cryptoApi = webCrypto(cryptoImpl ?? globalThis.crypto);
   if (!password) throw new Error("Enter a password before encrypting.");
+  if (new TextEncoder().encode(password).length < MIN_PASSWORD_BYTES) throw new Error("Use a password at least 12 UTF-8 bytes long. A longer unique passphrase is safer against offline guessing.");
   const plainBytes = new TextEncoder().encode(plaintext);
   if (plainBytes.length === 0) throw new Error("Enter some text before encrypting.");
   if (plainBytes.length > MAX_PLAINTEXT_BYTES) throw new Error("Text is too large. The limit is 1 MB of UTF-8 data.");

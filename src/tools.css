@@ -54,6 +54,10 @@
 .qr-field .password-control .text-control{font-size:10px}
 .qr-check{display:flex;align-items:center;gap:8px;color:#c6c7ca;font-size:11px}
 .qr-check input{accent-color:#e8e8e8}
+.qr-protection-toggle{width:100%;margin:13px 0 10px;padding:11px;border:1px solid #303137;border-radius:6px;cursor:pointer}
+.qr-protection-toggle small{margin-left:auto;color:#92949a;font-size:9px;letter-spacing:.6px;text-transform:uppercase}
+.qr-protection-fields{margin:10px 0 14px;padding:12px;border:1px solid #292a2f;border-radius:6px;background:#0c0d0f}
+.qr-protection-fields .qr-hint{margin-top:8px}
 .qr-customize{border-top:1px solid #292a2f;margin-top:23px;padding-top:19px}
 .qr-customize>.field-title{margin:0 0 13px}
 .qr-setting{display:flex;flex-direction:column;gap:8px;min-width:0;color:#bfc0c4;font-size:10px}

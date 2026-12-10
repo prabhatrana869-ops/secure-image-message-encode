@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { decryptText, encryptText, generatePassword, MAX_ENCRYPTED_JSON_BYTES, MAX_PLAINTEXT_BYTES, parseEncryptedText } from "./crypto";
+import { decryptText, encryptText, generatePassword, MAX_ENCRYPTED_JSON_BYTES, MAX_PLAINTEXT_BYTES, MIN_PASSWORD_BYTES, parseEncryptedText } from "./crypto";
 import type { EncryptedText } from "./crypto";
 import { ToolLayout } from "../../components/ToolLayout";
 
@@ -113,6 +113,7 @@ export default function TextEncryptor() {
 
   function switchMode(nextMode: Mode) {
     setMode(nextMode);
+    setShowPassword(false);
     setNotice(null);
     setDecrypted(null);
   }
@@ -134,6 +135,7 @@ export default function TextEncryptor() {
         <label className="field-title" htmlFor="text-password">Password</label>
         <div className="password-control"><input id="text-password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(event) => { setPassword(event.target.value); setEncrypted(null); }} placeholder="Use a long, unique password" /><button type="button" className="text-control" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button></div>
         <div className="password-meta"><div className="strength-track" aria-label={`Password strength: ${score} of 4`}><span data-score={score} /></div><span>{password ? ["Very weak", "Weak", "Fair", "Strong", "Very strong"][score] : "Password strength"}</span><button type="button" className="text-control" onClick={() => { try { const nextPassword = generatePassword(); setPassword(nextPassword); setShowPassword(true); setEncrypted(null); } catch (error) { setNotice({ kind: "error", text: (error as Error).message }); } }}>Generate secure password</button></div>
+        <small className="field-hint">Use at least {MIN_PASSWORD_BYTES} UTF-8 bytes; short passwords make encrypted files vulnerable to offline guessing.</small>
 
         <div className="tool-actions"><button type="button" className="button button-light" onClick={() => void encrypt()} disabled={busy}>{busy ? "Encrypting locally…" : "Encrypt message"}</button><button type="button" className="button button-outline" onClick={() => { setPlaintext(""); setEncrypted(null); setNotice(null); }}>Clear text</button><button type="button" className="button button-quiet" onClick={reset}>Reset</button></div>
         <Notice notice={notice} />

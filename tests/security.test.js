@@ -30,3 +30,10 @@ test("repository ignores local secrets and generated dependencies", async () => 
     assert.ok(ignoreRules.split(/\r?\n/).includes(rule), `Missing ignore rule: ${rule}`);
   }
 });
+
+test("Vite scripts do not override loopback-only host configuration", async () => {
+  const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(packageJson.scripts.dev, /--host 127\.0\.0\.1/);
+  assert.match(packageJson.scripts.preview, /--host 127\.0\.0\.1/);
+  assert.doesNotMatch(packageJson.scripts.dev + packageJson.scripts.preview, /0\.0\.0\.0/);
+});

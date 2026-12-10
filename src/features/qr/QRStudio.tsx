@@ -36,7 +36,9 @@ function makePayload(type: QRType, fields: FieldMap): string {
     case "url": {
       const input = required("url", "Website URL");
       const normalized = /^https?:\/\//i.test(input) ? input : `https://${input}`;
-      const parsed = new URL(normalized);
+      let parsed: URL;
+      try { parsed = new URL(normalized); }
+      catch { throw new Error("Enter a valid website URL using http or https."); }
       if (!(["http:", "https:"].includes(parsed.protocol)) || !parsed.hostname.includes(".")) throw new Error("Enter a valid website URL using http or https.");
       return parsed.toString();
     }
@@ -199,6 +201,8 @@ export default function QRStudio() {
   const [type, setType] = useState<QRType>("text");
   const [fields, setFields] = useState<FieldMap>(DEFAULT_FIELDS);
   const [secretPayload, setSecretPayload] = useState("");
+  const [passwordProtection, setPasswordProtection] = useState(false);
+  const [protectionPassword, setProtectionPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [scannerError, setScannerError] = useState("");
   const [foreground, setForeground] = useState("#111111");
@@ -229,7 +233,7 @@ export default function QRStudio() {
     if (type === "secret") return "";
     try { return makePayload(type, fields); } catch { return ""; }
   }, [fields, type]);
-  const qrData = type === "secret" ? secretPayload : draft;
+  const qrData = type === "secret" || passwordProtection ? secretPayload : draft;
   const payloadTooLarge = new TextEncoder().encode(qrData).length > 1200;
   const secretPackage = useMemo(() => {
     if (!scanText) return null;
@@ -273,7 +277,23 @@ export default function QRStudio() {
   function setField(key: string, value: string) {
     setFields((current) => ({ ...current, [key]: value }));
     setNotice("");
-    if (type === "secret") setSecretPayload("");
+    setSecretPayload("");
+  }
+
+  async function generateProtectedQr() {
+    setSecretBusy(true);
+    setNotice("");
+    try {
+      const message = makePayload(type, fields);
+      if (new TextEncoder().encode(message).length > 650) throw new Error("Password-protected QR content is limited to 650 UTF-8 bytes so it remains scannable.");
+      if (!protectionPassword) throw new Error("Enter or generate a password before protecting this QR.");
+      const encrypted = await encryptText(message, protectionPassword);
+      const packed = JSON.stringify(encrypted);
+      if (new TextEncoder().encode(packed).length > 1200) throw new Error("This protected content is too large for a reliable QR. Shorten it to 650 UTF-8 bytes or less.");
+      setSecretPayload(packed);
+      setNotice("Password-protected QR generated. Share the password separately; it is not embedded in the code.");
+    } catch (error) { setNotice((error as Error).message); }
+    finally { setSecretBusy(false); }
   }
 
   async function generateSecret() {
@@ -287,7 +307,7 @@ export default function QRStudio() {
       const packed = JSON.stringify(encrypted);
       if (new TextEncoder().encode(packed).length > 1200) throw new Error("This encrypted message is too large for a reliable QR. Shorten it to 650 UTF-8 bytes or less.");
       setSecretPayload(packed);
-      setNotice("Secret QR generated. Share its password separately; the password is not embedded in the code.");
+      setNotice("Password-protected QR generated. Share the password separately; it is not embedded in the code.");
     } catch (error) { setNotice((error as Error).message); }
     finally { setSecretBusy(false); }
   }
@@ -416,16 +436,20 @@ export default function QRStudio() {
 
   const typeNames = Object.keys(QR_NAMES) as QRType[];
 
-  return <ToolLayout eyebrow="QR GENERATOR & SCANNER" title="Make a code. Keep control." description="Create practical QR codes or password-protected Secret QR messages, then scan codes with your camera or an image file.">
+  return <ToolLayout eyebrow="QR GENERATOR & SCANNER" title="Make a code. Keep control." description="Create practical QR codes with optional password protection, then scan codes with your camera or an image file.">
     <section className="tool-workspace qr-workspace" aria-label="QR generator and scanner">
       <div className="tool-tabs" role="tablist" aria-label="QR workflow"><button type="button" role="tab" aria-selected={tab === "generate"} className={tab === "generate" ? "selected" : ""} onClick={() => setTab("generate")}>Generate</button><button type="button" role="tab" aria-selected={tab === "scan"} className={tab === "scan" ? "selected" : ""} onClick={() => { stopCamera(); setTab("scan"); }}>Scan</button></div>
 
       {tab === "generate" ? <div className="qr-layout">
         <div className="qr-form">
           <label className="field-title" htmlFor="qr-type">QR content</label>
-          <select id="qr-type" value={type} onChange={(event) => { setType(event.target.value as QRType); setSecretPayload(""); setNotice(""); }} className="qr-type-select">{typeNames.map((qrType) => <option value={qrType} key={qrType}>{QR_NAMES[qrType]}</option>)}</select>
+          <select id="qr-type" value={type} onChange={(event) => { setType(event.target.value as QRType); setSecretPayload(""); setPasswordProtection(false); setProtectionPassword(""); setNotice(""); }} className="qr-type-select">{typeNames.map((qrType) => <option value={qrType} key={qrType}>{QR_NAMES[qrType]}</option>)}</select>
           <div className="qr-input-grid">{renderTypeFields()}</div>
-          <button type="button" className="button button-outline" onClick={handleGenerate}>Update preview</button>
+          {type !== "secret" && <>
+            <label className="qr-check qr-protection-toggle"><input type="checkbox" checked={passwordProtection} onChange={(event) => { setPasswordProtection(event.target.checked); setSecretPayload(""); setNotice(""); }} /><span>Password protection</span><small>Optional</small></label>
+            {passwordProtection && <div className="qr-protection-fields"><label className="qr-field"><span>Protection password</span><div className="password-control"><input type="password" autoComplete="new-password" value={protectionPassword} onChange={(event) => { setProtectionPassword(event.target.value); setSecretPayload(""); setNotice(""); }} placeholder="Use 12+ characters" /><button type="button" className="text-control" onClick={() => { try { setProtectionPassword(generatePassword()); setSecretPayload(""); setNotice(""); } catch (error) { setNotice((error as Error).message); } }}>Generate</button></div></label><p className="qr-hint">The password is not included in the QR. Share it separately. Use at least 12 UTF-8 bytes.</p></div>}
+          </>}
+          <button type="button" className="button button-outline" onClick={passwordProtection && type !== "secret" ? () => void generateProtectedQr() : handleGenerate} disabled={secretBusy}>{passwordProtection && type !== "secret" ? secretBusy ? "Encrypting locally…" : "Encrypt & create protected QR" : "Update preview"}</button>
 
           <div className="qr-customize">
             <p className="field-title">Appearance</p>
@@ -464,11 +488,11 @@ export default function QRStudio() {
         <div className="scan-result">
           <p className="eyebrow">DETECTED CONTENT</p>
           {scanText ? <><textarea className="tool-textarea result-json" rows={8} readOnly aria-label="Decoded QR content" value={scanText} />{isHttpUrl(scanText) && getUrlWarning(scanText) && <p className="notice notice-error" role="status">{getUrlWarning(scanText)}</p>}<div className="tool-actions"><button type="button" className="button button-outline" onClick={() => void copyScan()}>Copy content</button>{isHttpUrl(scanText) && <a className="button button-quiet" href={scanText} target="_blank" rel="noopener noreferrer">Open URL ↗</a>}</div>
-            {secretPackage && <div className="secret-unlock"><p className="eyebrow">PASSWORD-PROTECTED SECRET QR</p><label className="field-title" htmlFor="scan-secret-password">Message password</label><input id="scan-secret-password" type="password" autoComplete="current-password" value={scanPassword} onChange={(event) => setScanPassword(event.target.value)} placeholder="Ask the sender for the password" /><button type="button" className="button button-light" onClick={() => void decryptSecret()}>Decrypt secret</button>{revealedSecret && <><label className="field-title" htmlFor="revealed-secret">Recovered message</label><textarea id="revealed-secret" className="tool-textarea" rows={5} readOnly value={revealedSecret} /></>}</div>}
+            {secretPackage && <div className="secret-unlock"><p className="eyebrow">PASSWORD-PROTECTED QR</p><label className="field-title" htmlFor="scan-secret-password">Message password</label><input id="scan-secret-password" type="password" autoComplete="current-password" value={scanPassword} onChange={(event) => setScanPassword(event.target.value)} placeholder="Ask the sender for the password" /><button type="button" className="button button-light" onClick={() => void decryptSecret()}>Decrypt QR content</button>{revealedSecret && <><label className="field-title" htmlFor="revealed-secret">Recovered content</label><textarea id="revealed-secret" className="tool-textarea" rows={5} readOnly value={revealedSecret} /></>}</div>}
           </> : <p className="qr-empty">A detected QR code will appear here. External links are never opened automatically.</p>}
         </div>
       </div>}
-      <p className="privacy-note"><b>Processed on this device</b><span>QR content, passwords, logo images, and camera frames stay in this browser. Secret QR passwords must be shared separately; scanned URLs require an explicit click to open.</span></p>
+      <p className="privacy-note"><b>Processed on this device</b><span>QR content, passwords, logo images, and camera frames stay in this browser. Passwords for protected QR codes must be shared separately; scanned URLs require an explicit click to open.</span></p>
     </section>
   </ToolLayout>;
 }
